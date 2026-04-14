@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
 import Input from '@/components/ui/Input'
 import Button from '@/components/ui/Button'
 import { authAPI } from '@/lib/api'
@@ -82,16 +81,6 @@ export default function LoginForm() {
         onChange={(e) => setPassword(e.target.value)}
         disabled={loading}
       />
-
-      {/* Forgot password link */}
-      <div className="flex justify-end">
-        <Link
-          href="/forgot-password"
-          className="text-sm text-blue-600 hover:text-blue-700 hover:underline"
-        >
-          Forgot Password?
-        </Link>
-      </div>
 
       <Button
         type="submit"

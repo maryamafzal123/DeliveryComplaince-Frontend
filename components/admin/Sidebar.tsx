@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { removeTokens } from '@/lib/auth'
+import { getRefreshToken } from '@/lib/auth'
+import { authAPI } from '@/lib/api'
 
 const navSections = [
   {
@@ -47,10 +49,19 @@ export default function Sidebar() {
   const pathname = usePathname()
   const router = useRouter()
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+  try {
+    const refresh = getRefreshToken()
+    if (refresh) {
+      await authAPI.logout(refresh)   // blacklist on server
+    }
+  } catch {
+    // if server is down, still log out locally
+  } finally {
     removeTokens()
     router.push('/login')
   }
+}
 
   return (
     <aside className="w-64 min-h-screen bg-blue-700 text-white flex flex-col">

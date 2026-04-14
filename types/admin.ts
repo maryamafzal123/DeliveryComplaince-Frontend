@@ -1,16 +1,17 @@
 export interface AdminUser {
-  id: number
+  id: string
   name: string
   email: string
   traccar_username: string | null
   traccar_id: string | null
-  roles: { id: number; name: string }[]
+  roles: { id: string; name: string }[]
   is_active: boolean
   created_at: string
+  deleted_at: string | null
 }
 
 export interface Vehicle {
-  id: number
+  id: string
   type: string
   traccar_vehicle_id: string | null
   traccar_vehicle_name: string | null

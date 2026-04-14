@@ -25,7 +25,7 @@ export default function EditUserPage({ params }: { params: { id: string } }) {
 
   useEffect(() => {
     Promise.all([
-      adminAPI.getUser(Number(params.id)),
+      adminAPI.getUser(params.id),
       adminAPI.getRoles(),
     ])
       .then(([user, roles]) => {
@@ -75,7 +75,7 @@ export default function EditUserPage({ params }: { params: { id: string } }) {
       if (form.password) payload.password = form.password
       if (form.traccar_password) payload.traccar_password = form.traccar_password
 
-      await adminAPI.updateUser(Number(params.id), payload)
+      await adminAPI.updateUser(params.id, payload)
       router.push('/admin/users')
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to update user')

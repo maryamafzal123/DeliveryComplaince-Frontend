@@ -24,10 +24,13 @@ export const isLoggedIn = (): boolean => {
 
 export const getRole = (token: string): string => {
   try {
-    // JWT token has 3 parts separated by dots
-    // Middle part (index 1) has the data
     const payload = JSON.parse(atob(token.split('.')[1]))
-    return payload.role
+    const roles: string[] = payload.roles || []  // ← "roles" plural, array
+    // Priority order: admin first
+    if (roles.includes('admin')) return 'admin'
+    if (roles.includes('fleet')) return 'fleet'
+    if (roles.includes('pepsi')) return 'pepsi'
+    return ''
   } catch {
     return ''
   }

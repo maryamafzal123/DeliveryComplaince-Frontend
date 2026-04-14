@@ -1,6 +1,6 @@
 // All API calls to Django backend
 
-import { LoginCredentials, LoginResponse, ForgotPasswordData, ResetPasswordData } from '@/types/auth'
+import { LoginCredentials, LoginResponse } from '@/types/auth'
 import {
   AdminUser, Vehicle, Role, TraccarDevice, DashboardStats,
   UserFormData, VehicleFormData, RoleFormData
@@ -35,29 +35,6 @@ export const authAPI = {
     })
   },
 
-  forgotPassword: async (data: ForgotPasswordData): Promise<void> => {
-    const response = await fetch(`${API_URL}/users/forgot-password/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
-    })
-    if (!response.ok) {
-      const error = await response.json()
-      throw new Error(error.error || 'Request failed')
-    }
-  },
-
-  resetPassword: async (data: ResetPasswordData): Promise<void> => {
-    const response = await fetch(`${API_URL}/users/reset-password/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
-    })
-    if (!response.ok) {
-      const error = await response.json()
-      throw new Error(error.error || 'Reset failed')
-    }
-  }
 }
 
 // Helper to build auth headers
@@ -91,7 +68,7 @@ export const adminAPI = {
     return data
   },
 
-  getUser: async (id: number): Promise<AdminUser> => {
+  getUser: async (id: string): Promise<AdminUser> => {
     const response = await fetch(`${ADMIN()}/users/${id}/`, {
       headers: authHeaders()
     })
@@ -100,29 +77,41 @@ export const adminAPI = {
     return data
   },
 
-  addUser: async (data: UserFormData): Promise<AdminUser> => {
-    const response = await fetch(`${ADMIN()}/users/`, {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify(data)
-    })
-    const result = await response.json()
-    if (!response.ok) throw new Error(result.error || 'Failed to add user')
-    return result
-  },
+addUser: async (data: UserFormData): Promise<AdminUser> => {
+  const response = await fetch(`${ADMIN()}/users/`, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify(data)
+  })
+  const result = await response.json()
+  if (!response.ok) {
+    const firstKey = Object.keys(result)[0]
+    const message = Array.isArray(result[firstKey])
+      ? result[firstKey][0]
+      : result[firstKey] || result.error || 'Failed to add user'
+    throw new Error(message)
+  }
+  return result
+},
 
   updateUser: async (id: number, data: Partial<UserFormData>): Promise<AdminUser> => {
-    const response = await fetch(`${ADMIN()}/users/${id}/`, {
-      method: 'PUT',
-      headers: authHeaders(),
-      body: JSON.stringify(data)
-    })
-    const result = await response.json()
-    if (!response.ok) throw new Error(result.error || 'Failed to update user')
-    return result
-  },
+  const response = await fetch(`${ADMIN()}/users/${id}/`, {
+    method: 'PUT',
+    headers: authHeaders(),
+    body: JSON.stringify(data)
+  })
+  const result = await response.json()
+  if (!response.ok) {
+    const firstKey = Object.keys(result)[0]
+    const message = Array.isArray(result[firstKey])
+      ? result[firstKey][0]
+      : result[firstKey] || result.error || 'Failed to update user'
+    throw new Error(message)
+  }
+  return result
+},
 
-  deleteUser: async (id: number): Promise<void> => {
+  deleteUser: async (id: string): Promise<void> => {
     const response = await fetch(`${ADMIN()}/users/${id}/`, {
       method: 'DELETE',
       headers: authHeaders()
@@ -143,7 +132,7 @@ export const adminAPI = {
     return data
   },
 
-  getVehicle: async (id: number): Promise<Vehicle> => {
+  getVehicle: async (id: string): Promise<Vehicle> => {
     const response = await fetch(`${ADMIN()}/vehicles/${id}/`, {
       headers: authHeaders()
     })
@@ -163,7 +152,7 @@ export const adminAPI = {
     return result
   },
 
-  updateVehicle: async (id: number, data: Partial<VehicleFormData>): Promise<Vehicle> => {
+  updateVehicle: async (id: string, data: Partial<VehicleFormData>): Promise<Vehicle> => {
     const response = await fetch(`${ADMIN()}/vehicles/${id}/`, {
       method: 'PUT',
       headers: authHeaders(),
@@ -174,7 +163,7 @@ export const adminAPI = {
     return result
   },
 
-  deleteVehicle: async (id: number): Promise<void> => {
+  deleteVehicle: async (id: string): Promise<void> => {
     const response = await fetch(`${ADMIN()}/vehicles/${id}/`, {
       method: 'DELETE',
       headers: authHeaders()
@@ -184,7 +173,15 @@ export const adminAPI = {
       throw new Error(data.error || 'Failed to delete vehicle')
     }
   },
-
+restoreUser: async (id: string): Promise<AdminUser> => {
+    const response = await fetch(`${ADMIN()}/users/${id}/restore/`, {
+        method: 'POST',
+        headers: authHeaders()
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || 'Failed to restore user')
+    return data
+},
   // --- Traccar Devices (dropdown when adding/editing a vehicle) ---
   getTraccarDevices: async (): Promise<TraccarDevice[]> => {
     const response = await fetch(`${ADMIN()}/vehicles/traccar-devices/`, {
@@ -205,7 +202,7 @@ export const adminAPI = {
     return data
   },
 
-  getRoleById: async (id: number): Promise<Role> => {
+  getRoleById: async (id: string): Promise<Role> => {
     const response = await fetch(`${ADMIN()}/roles/${id}/`, {
       headers: authHeaders()
     })
@@ -225,7 +222,7 @@ export const adminAPI = {
     return result
   },
 
-  updateRole: async (id: number, data: RoleFormData): Promise<Role> => {
+  updateRole: async (id: string, data: RoleFormData): Promise<Role> => {
     const response = await fetch(`${ADMIN()}/roles/${id}/`, {
       method: 'PUT',
       headers: authHeaders(),
@@ -234,5 +231,65 @@ export const adminAPI = {
     const result = await response.json()
     if (!response.ok) throw new Error(result.error || 'Failed to update role')
     return result
+  },
+}
+
+// ── Fleet API ─────────────────────────────────────────
+const FLEET = () => `${API_URL}/api/v1/fleet`
+
+export const fleetAPI = {
+
+  // Dashboard — devices + positions + groups
+  getDashboard: async () => {
+    const response = await fetch(`${FLEET()}/dashboard/`, {
+      headers: authHeaders()
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || 'Failed to load dashboard')
+    return data
+  },
+
+  // Trip report
+  getTrips: async (deviceId: number, from: string, to: string) => {
+    const response = await fetch(
+      `${FLEET()}/reports/trips/?deviceId=${deviceId}&from=${from}&to=${to}`,
+      { headers: authHeaders() }
+    )
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || 'Failed to load trips')
+    return data
+  },
+
+  // Stop report
+  getStops: async (deviceId: number, from: string, to: string) => {
+    const response = await fetch(
+      `${FLEET()}/reports/stops/?deviceId=${deviceId}&from=${from}&to=${to}`,
+      { headers: authHeaders() }
+    )
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || 'Failed to load stops')
+    return data
+  },
+
+  // Summary report
+  getSummary: async (deviceId: number, from: string, to: string) => {
+    const response = await fetch(
+      `${FLEET()}/reports/summary/?deviceId=${deviceId}&from=${from}&to=${to}`,
+      { headers: authHeaders() }
+    )
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || 'Failed to load summary')
+    return data
+  },
+
+  // Route (for map drawing)
+  getRoute: async (deviceId: number, from: string, to: string) => {
+    const response = await fetch(
+      `${FLEET()}/reports/route/?deviceId=${deviceId}&from=${from}&to=${to}`,
+      { headers: authHeaders() }
+    )
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || 'Failed to load route')
+    return data
   },
 }
