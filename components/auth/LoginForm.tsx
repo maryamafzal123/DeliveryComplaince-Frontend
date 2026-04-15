@@ -1,11 +1,12 @@
 'use client'
-
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import Input from '@/components/ui/Input'
-import Button from '@/components/ui/Button'
+import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
+import { Label } from '@/components/ui/label'
 import { authAPI } from '@/lib/api'
-import { saveTokens, getRole } from '@/lib/auth'
+import { getRole, saveTokens } from '@/lib/auth'
+import { useRouter } from 'next/navigation'
+import { useState } from 'react'
+import { toast } from "sonner"
 
 export default function LoginForm() {
   const router = useRouter()
@@ -35,19 +36,25 @@ export default function LoginForm() {
 
       // Redirect based on role
       if (role === 'fleet') {
+        toast.success("Login Successful")
         router.push('/fleet/dashboard')
       } else if (role === 'pepsi') {
+        toast.success("Login Successful")
         router.push('/pepsi/dashboard')
       } else if (role === 'admin') {
+        toast.success("Login Successful")
         router.push('/admin')
       } else {
+        toast.error("Unknown role. Contact administrator.")
         setError('Unknown role. Contact administrator.')
       }
 
     } catch (err: unknown) {
       if (err instanceof Error) {
+        toast.error(err.message)
         setError(err.message)
       } else {
+        toast.error("Login failed. Please try again.")
         setError('Login failed. Please try again.')
       }
     } finally {
@@ -63,9 +70,8 @@ export default function LoginForm() {
           {error}
         </div>
       )}
-
+      <Label>Email</Label>
       <Input
-        label="Email"
         type="email"
         placeholder="Enter your email"
         value={email}
@@ -73,8 +79,8 @@ export default function LoginForm() {
         disabled={loading}
       />
 
+      <Label>Password</Label>
       <Input
-        label="Password"
         type="password"
         placeholder="Enter your password"
         value={password}
@@ -85,8 +91,6 @@ export default function LoginForm() {
       <Button
         type="submit"
         onClick={handleLogin}
-        loading={loading}
-        fullWidth
       >
         Login
       </Button>
