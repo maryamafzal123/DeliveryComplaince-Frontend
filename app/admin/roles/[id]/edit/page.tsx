@@ -1,43 +1,49 @@
 'use client'
-
-import { useEffect, useState } from 'react'
-import { useRouter, useParams } from 'next/navigation'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/Input'
+import { Label } from '@/components/ui/label'
+import { SpinnerButton } from '@/components/uiUtils/SpinnerButton'
+import { adminAPI } from '@/endpoints/admin'
+import type { RoleFormData } from '@/types/admin'
 import Link from 'next/link'
-import Input from '@/components/ui/Input'
-import Button from '@/components/ui/Button'
-import { adminAPI } from '@/lib/api'
+import { useParams, useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { useForm } from 'react-hook-form'
 
 export default function EditRolePage() {
   const router = useRouter()
-  const params = useParams()
-  const [name, setName] = useState('')
-  const [loading, setLoading] = useState(false)
+  const params = useParams<{ id: string }>()
   const [fetching, setFetching] = useState(true)
-  const [error, setError] = useState('')
+  const [fetchError, setFetchError] = useState<string | null>(null)
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<RoleFormData>({ defaultValues: { name: '' } })
 
   useEffect(() => {
-    adminAPI.getRoleById(Number(params.id))
-      .then((role) => setName(role.name))
-      .catch(() => setError('Failed to load role'))
+    if (!params?.id) return
+    adminAPI
+      .getRoleById(params.id)
+      .then((role) => reset({ name: role.name }))
+      .catch(() => setFetchError('Failed to load role'))
       .finally(() => setFetching(false))
-  }, [params.id])
+  }, [params?.id, reset])
 
-  const handleSubmit = async () => {
-    if (!name.trim()) {
-      setError('Role name is required')
-      return
-    }
-    setLoading(true)
-    setError('')
+  const onSubmit = handleSubmit(async (values) => {
+    if (!params?.id) return
     try {
-      await adminAPI.updateRole(Number(params.id), { name })
+      await adminAPI.updateRole(params.id, values)
       router.push('/admin/roles')
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to update role')
-    } finally {
-      setLoading(false)
+    } catch (err) {
+      setError('root', {
+        message: err instanceof Error ? err.message : 'Failed to update role',
+      })
     }
-  }
+  })
 
   return (
     <div className="max-w-xl">
@@ -53,10 +59,14 @@ export default function EditRolePage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-        {error && (
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6"
+      >
+        {(fetchError || errors.root?.message) && (
           <div className="mb-5 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
-            {error}
+            {fetchError ?? errors.root?.message}
           </div>
         )}
 
@@ -70,24 +80,37 @@ export default function EditRolePage() {
         ) : (
           <>
             <div className="flex flex-col gap-4">
-              <Input
-                label="Role Name *"
-                placeholder="e.g. fleet"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                disabled={loading}
-              />
+              <div className="flex flex-col gap-1.5">
+                <Label>Role Name *</Label>
+                <Input
+                  placeholder="e.g. fleet"
+                  disabled={isSubmitting}
+                  aria-invalid={!!errors.name}
+                  {...register('name', {
+                    required: 'Role name is required',
+                    minLength: { value: 2, message: 'At least 2 characters' },
+                  })}
+                />
+                {errors.name && <p className="text-xs text-red-600">{errors.name.message}</p>}
+              </div>
             </div>
 
             <div className="mt-6 flex gap-3">
-              <Button onClick={handleSubmit} loading={loading}>Save Changes</Button>
+              <SpinnerButton
+                type="submit"
+                isLoading={isSubmitting}
+                label="Save Changes"
+                loadingLabel="Saving..."
+              />
               <Link href="/admin/roles">
-                <Button variant="secondary" disabled={loading}>Cancel</Button>
+                <Button type="button" variant="secondary" disabled={isSubmitting}>
+                  Cancel
+                </Button>
               </Link>
             </div>
           </>
         )}
-      </div>
+      </form>
     </div>
   )
 }

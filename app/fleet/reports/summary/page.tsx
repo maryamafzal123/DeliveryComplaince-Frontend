@@ -1,8 +1,7 @@
 'use client'
-
-import { useState } from 'react'
-import { fleetAPI } from '@/lib/api'
+import { fleetAPI } from '@/endpoints/fleet'
 import { Summary } from '@/types/fleet'
+import { useState } from 'react'
 
 export default function SummaryReportPage() {
   const [deviceId, setDeviceId] = useState('')

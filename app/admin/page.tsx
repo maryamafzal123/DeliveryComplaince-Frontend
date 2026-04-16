@@ -1,10 +1,9 @@
 'use client'
-
-import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import StatCard from '@/components/admin/StatCard'
-import { adminAPI } from '@/lib/api'
+import { adminAPI } from '@/endpoints/admin'
 import { DashboardStats } from '@/types/admin'
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null)

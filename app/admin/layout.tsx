@@ -1,31 +1,19 @@
 'use client'
-
-import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
 import Sidebar from '@/components/admin/Sidebar'
-import { getAccessToken, getRole } from '@/lib/auth'
+import { DashboardSkeleton } from '@/components/ui/DashboardSkeleton'
+import { useRequireRole } from '@/hooks/useRequireRole'
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const router = useRouter()
+  const { isChecking } = useRequireRole('admin')
 
-  useEffect(() => {
-    const token = getAccessToken()
-    if (!token) {
-      router.replace('/login')
-      return
-    }
-    const role = getRole(token)
-    if (role !== 'admin') {
-      router.replace('/login')
-    }
-  }, [router])
+  if (isChecking) {
+    return <DashboardSkeleton />
+  }
 
   return (
     <div className="flex min-h-screen bg-gray-50">
       <Sidebar />
-      <main className="flex-1 p-8 overflow-y-auto">
-        {children}
-      </main>
+      <main className="flex-1 p-8 overflow-y-auto">{children}</main>
     </div>
   )
 }

@@ -1,88 +1,88 @@
 'use client'
-
-import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/Input'
+import { Label } from '@/components/ui/label'
+import { SpinnerButton } from '@/components/uiUtils/SpinnerButton'
+import { adminAPI } from '@/endpoints/admin'
+import type { Role, UserFormData } from '@/types/admin'
 import Link from 'next/link'
-import Input from '@/components/ui/Input'
-import Button from '@/components/ui/Button'
-import { adminAPI } from '@/lib/api'
-import { Role } from '@/types/admin'
+import { useRouter } from 'next/navigation'
+import { use, useEffect, useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
 
-export default function EditUserPage({ params }: { params: { id: string } }) {
+interface EditUserFormValues {
+  name: string
+  email: string
+  password: string
+  traccar_username: string
+  traccar_password: string
+  roles: number[]
+}
+
+export default function EditUserPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params)
   const router = useRouter()
-  const [form, setForm] = useState({
-    name: '',
-    email: '',
-    password: '',
-    traccar_username: '',
-    traccar_password: '',
-  })
-  const [selectedRoles, setSelectedRoles] = useState<number[]>([])
   const [availableRoles, setAvailableRoles] = useState<Role[]>([])
-  const [loading, setLoading] = useState(false)
   const [fetchLoading, setFetchLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [fetchError, setFetchError] = useState<string | null>(null)
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<EditUserFormValues>({
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+      traccar_username: '',
+      traccar_password: '',
+      roles: [],
+    },
+  })
 
   useEffect(() => {
-    Promise.all([
-      adminAPI.getUser(params.id),
-      adminAPI.getRoles(),
-    ])
+    Promise.all([adminAPI.getUser(id), adminAPI.getRoles()])
       .then(([user, roles]) => {
-        setForm({
+        reset({
           name: user.name,
           email: user.email,
           password: '',
-          traccar_username: user.traccar_username || '',
+          traccar_username: user.traccar_username ?? '',
           traccar_password: '',
+          roles: user.roles.map((r) => Number(r.id)),
         })
-        setSelectedRoles(user.roles.map((r) => r.id))
         setAvailableRoles(roles)
       })
-      .catch(() => setError('Failed to load user'))
+      .catch(() => setFetchError('Failed to load user'))
       .finally(() => setFetchLoading(false))
-  }, [params.id])
+  }, [id, reset])
 
-  const handleChange = (field: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    setForm((prev) => ({ ...prev, [field]: e.target.value }))
-  }
-
-  const toggleRole = (id: number) => {
-    setSelectedRoles((prev) =>
-      prev.includes(id) ? prev.filter((r) => r !== id) : [...prev, id]
-    )
-  }
-
-  const handleSubmit = async () => {
-    if (!form.name || !form.email) {
-      setError('Name and email are required')
+  const onSubmit = handleSubmit(async (values) => {
+    if (values.roles.length === 0) {
+      setError('roles', { message: 'At least one role must be assigned' })
       return
     }
-    if (selectedRoles.length === 0) {
-      setError('At least one role must be assigned')
-      return
-    }
-    setLoading(true)
-    setError('')
     try {
-      const payload: Record<string, unknown> = {
-        name: form.name,
-        email: form.email,
-        roles: selectedRoles,
-        traccar_username: form.traccar_username,
+      const payload: Partial<UserFormData> = {
+        name: values.name,
+        email: values.email,
+        roles: values.roles,
+        traccar_username: values.traccar_username,
       }
-      // Only send password if it was entered
-      if (form.password) payload.password = form.password
-      if (form.traccar_password) payload.traccar_password = form.traccar_password
-
-      await adminAPI.updateUser(params.id, payload)
+      if (values.password) payload.password = values.password
+      if (values.traccar_password) payload.traccar_password = values.traccar_password
+      await adminAPI.updateUser(id, payload)
       router.push('/admin/users')
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to update user')
-    } finally {
-      setLoading(false)
+    } catch (err) {
+      setError('root', {
+        message: err instanceof Error ? err.message : 'Failed to update user',
+      })
     }
-  }
+  })
 
   if (fetchLoading) {
     return <div className="text-gray-400 py-12 text-center">Loading user...</div>
@@ -102,52 +102,156 @@ export default function EditUserPage({ params }: { params: { id: string } }) {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-        {error && (
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6"
+      >
+        {(fetchError || errors.root?.message) && (
           <div className="mb-5 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
-            {error}
+            {fetchError ?? errors.root?.message}
           </div>
         )}
 
         <div className="flex flex-col gap-4">
-          <Input label="Name *" placeholder="Full name" value={form.name} onChange={handleChange('name')} disabled={loading} />
-          <Input label="Email *" type="email" placeholder="Email address" value={form.email} onChange={handleChange('email')} disabled={loading} />
-          <Input label="New Password" type="password" placeholder="Leave blank to keep current password" value={form.password} onChange={handleChange('password')} disabled={loading} />
-          <Input label="Traccar Username" placeholder="Traccar account username" value={form.traccar_username} onChange={handleChange('traccar_username')} disabled={loading} />
-          <Input label="New Traccar Password" type="password" placeholder="Leave blank to keep current" value={form.traccar_password} onChange={handleChange('traccar_password')} disabled={loading} />
+          <FieldWrapper label="Name *" error={errors.name?.message}>
+            <Input
+              placeholder="Full name"
+              disabled={isSubmitting}
+              aria-invalid={!!errors.name}
+              {...register('name', { required: 'Name is required' })}
+            />
+          </FieldWrapper>
 
-          {/* Roles checkboxes */}
-          <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium text-gray-700">Roles * <span className="text-gray-400 font-normal">(select at least one)</span></label>
-            <div className="flex flex-wrap gap-2 mt-1">
-              {availableRoles.map((role) => (
-                <label key={role.id} className={`flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer transition-colors text-sm ${
-                  selectedRoles.includes(role.id)
-                    ? 'bg-blue-50 border-blue-400 text-blue-700 font-medium'
-                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                }`}>
-                  <input
-                    type="checkbox"
-                    className="accent-blue-600"
-                    checked={selectedRoles.includes(role.id)}
-                    onChange={() => toggleRole(role.id)}
-                    disabled={loading}
-                  />
-                  {role.name}
+          <FieldWrapper label="Email *" error={errors.email?.message}>
+            <Input
+              type="email"
+              placeholder="Email address"
+              disabled={isSubmitting}
+              aria-invalid={!!errors.email}
+              {...register('email', {
+                required: 'Email is required',
+                pattern: {
+                  value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                  message: 'Enter a valid email',
+                },
+              })}
+            />
+          </FieldWrapper>
+
+          <FieldWrapper label="New Password" error={errors.password?.message}>
+            <Input
+              type="password"
+              placeholder="Leave blank to keep current password"
+              disabled={isSubmitting}
+              {...register('password', {
+                minLength: {
+                  value: 8,
+                  message: 'Must be at least 8 characters',
+                },
+                validate: (v) => v === '' || v.length >= 8 || 'Must be at least 8 characters',
+              })}
+            />
+          </FieldWrapper>
+
+          <FieldWrapper label="Traccar Username" error={errors.traccar_username?.message}>
+            <Input
+              placeholder="Traccar account username"
+              disabled={isSubmitting}
+              {...register('traccar_username')}
+            />
+          </FieldWrapper>
+
+          <FieldWrapper label="New Traccar Password" error={errors.traccar_password?.message}>
+            <Input
+              type="password"
+              placeholder="Leave blank to keep current"
+              disabled={isSubmitting}
+              {...register('traccar_password')}
+            />
+          </FieldWrapper>
+
+          <Controller
+            name="roles"
+            control={control}
+            rules={{
+              validate: (value) => value.length > 0 || 'At least one role must be assigned',
+            }}
+            render={({ field, fieldState }) => (
+              <div className="flex flex-col gap-1">
+                <label className="text-sm font-medium text-gray-700">
+                  Roles * <span className="text-gray-400 font-normal">(select at least one)</span>
                 </label>
-              ))}
-            </div>
-          </div>
+                <div className="flex flex-wrap gap-2 mt-1">
+                  {availableRoles.map((role) => {
+                    const roleId = Number(role.id)
+                    const checked = field.value.includes(roleId)
+                    return (
+                      <label
+                        key={role.id}
+                        className={`flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer transition-colors text-sm ${checked
+                            ? 'bg-blue-50 border-blue-400 text-blue-700 font-medium'
+                            : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                          }`}
+                      >
+                        <input
+                          type="checkbox"
+                          className="accent-blue-600"
+                          checked={checked}
+                          disabled={isSubmitting}
+                          onChange={() => {
+                            if (checked) {
+                              field.onChange(field.value.filter((id) => id !== roleId))
+                            } else {
+                              field.onChange([...field.value, roleId])
+                            }
+                          }}
+                        />
+                        {role.name}
+                      </label>
+                    )
+                  })}
+                </div>
+                {fieldState.error && (
+                  <p className="text-xs text-red-600 mt-1">{fieldState.error.message}</p>
+                )}
+              </div>
+            )}
+          />
         </div>
 
         <div className="mt-6 flex gap-3">
-          <Button onClick={handleSubmit} loading={loading}>Save Changes</Button>
+          <SpinnerButton
+            type="submit"
+            isLoading={isSubmitting}
+            label="Save Changes"
+            loadingLabel="Saving..."
+          />
           <Link href="/admin/users">
-            <Button variant="secondary" disabled={loading}>Cancel</Button>
+            <Button type="button" variant="secondary" disabled={isSubmitting}>
+              Cancel
+            </Button>
           </Link>
         </div>
-      </div>
+      </form>
     </div>
   )
 }
 
+function FieldWrapper({
+  label,
+  error,
+  children,
+}: {
+  label: string
+  error?: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label>{label}</Label>
+      {children}
+      {error && <p className="text-xs text-red-600">{error}</p>}
+    </div>
+  )
+}

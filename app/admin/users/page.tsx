@@ -1,9 +1,8 @@
 'use client'
-
-import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { adminAPI } from '@/lib/api'
+import { adminAPI } from '@/endpoints/admin'
 import { AdminUser } from '@/types/admin'
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
 
 export default function ListUsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([])

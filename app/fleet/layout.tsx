@@ -1,51 +1,25 @@
 'use client'
-
-import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { DashboardSkeleton } from '@/components/ui/DashboardSkeleton'
+import { useLogout } from '@/hooks/useLogout'
+import { useRequireRole } from '@/hooks/useRequireRole'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { getAccessToken, getRole, removeTokens } from '@/lib/auth'
-import { getRefreshToken } from '@/lib/auth'
-import { authAPI } from '@/lib/api'
 
 export default function FleetLayout({ children }: { children: React.ReactNode }) {
-  const router = useRouter()
   const pathname = usePathname()
+  const logout = useLogout()
 
-  useEffect(() => {
-    const token = getAccessToken()
-    if (!token) {
-      router.replace('/login')
-      return
-    }
-    const role = getRole(token)
-    if (role !== 'fleet' && role !== 'pepsi' && role !== 'admin') {
-      router.replace('/login')
-    }
-  }, [router])
+  const { isChecking } = useRequireRole(['admin', 'fleet', 'pepsi'])
 
-  const handleLogout = async () => {
-    try {
-      const refresh = getRefreshToken()
-      if (refresh) {
-        await authAPI.logout(refresh)
-      }
-    } catch {
-      // continue logout even if server fails
-    } finally {
-      removeTokens()
-      router.push('/login')
-    }
+  if (isChecking) {
+    return <DashboardSkeleton />
   }
 
   const isActive = (path: string) => pathname === path
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Navbar */}
       <nav className="bg-blue-700 text-white px-6 py-3 flex items-center justify-between shadow-md">
-        
-        {/* Left - Logo */}
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center">
             <span className="text-blue-700 font-bold text-sm">P</span>
@@ -53,7 +27,6 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
           <span className="font-bold text-sm">Smart Fleet</span>
         </div>
 
-        {/* Center - Nav Links */}
         <div className="flex items-center gap-1">
           <Link
             href="/fleet/dashboard"
@@ -100,9 +73,9 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
           </Link>
         </div>
 
-        {/* Right - Logout */}
         <button
-          onClick={handleLogout}
+          type="button"
+          onClick={logout}
           className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-blue-100 hover:bg-blue-600 transition-colors"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
@@ -112,10 +85,7 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
         </button>
       </nav>
 
-      {/* Page content */}
-      <main className="p-6">
-        {children}
-      </main>
+      <main className="p-6">{children}</main>
     </div>
   )
 }

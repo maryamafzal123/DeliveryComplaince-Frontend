@@ -1,8 +1,7 @@
 'use client'
-
-import { useEffect, useState } from 'react'
-import { fleetAPI } from '@/lib/api'
+import { fleetAPI } from '@/endpoints/fleet'
 import { Device, Group } from '@/types/fleet'
+import { useEffect, useState } from 'react'
 
 export default function FleetDashboardPage() {
   const [devices, setDevices] = useState<Device[]>([])
@@ -110,13 +109,12 @@ export default function FleetDashboardPage() {
                     {device.name}
                   </td>
                   <td className="px-6 py-4">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      device.status === 'online'
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${device.status === 'online'
                         ? 'bg-green-100 text-green-700'
                         : device.status === 'moving'
-                        ? 'bg-blue-100 text-blue-700'
-                        : 'bg-gray-100 text-gray-500'
-                    }`}>
+                          ? 'bg-blue-100 text-blue-700'
+                          : 'bg-gray-100 text-gray-500'
+                      }`}>
                       {device.status}
                     </span>
                   </td>

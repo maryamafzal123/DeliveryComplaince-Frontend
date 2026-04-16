@@ -1,10 +1,7 @@
 'use client'
-
+import { useLogout } from '@/hooks/useLogout'
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
-import { removeTokens } from '@/lib/auth'
-import { getRefreshToken } from '@/lib/auth'
-import { authAPI } from '@/lib/api'
+import { usePathname } from 'next/navigation'
 
 const navSections = [
   {
@@ -47,25 +44,10 @@ const navSections = [
 
 export default function Sidebar() {
   const pathname = usePathname()
-  const router = useRouter()
-
-  const handleLogout = async () => {
-  try {
-    const refresh = getRefreshToken()
-    if (refresh) {
-      await authAPI.logout(refresh)   // blacklist on server
-    }
-  } catch {
-    // if server is down, still log out locally
-  } finally {
-    removeTokens()
-    router.push('/login')
-  }
-}
+  const logout = useLogout()
 
   return (
     <aside className="w-64 min-h-screen bg-blue-700 text-white flex flex-col">
-      {/* Logo */}
       <div className="px-6 py-6 border-b border-blue-600">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 bg-white rounded-xl flex items-center justify-center">
@@ -78,15 +60,13 @@ export default function Sidebar() {
         </div>
       </div>
 
-      {/* Dashboard link */}
       <nav className="flex-1 px-4 py-4 space-y-1">
         <Link
           href="/admin"
-          className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-            pathname === '/admin'
+          className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${pathname === '/admin'
               ? 'bg-blue-800 text-white'
               : 'text-blue-100 hover:bg-blue-600'
-          }`}
+            }`}
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l9-9 9 9M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9" />
@@ -94,29 +74,26 @@ export default function Sidebar() {
           Dashboard
         </Link>
 
-        {/* Section groups */}
         {navSections.map((section) => {
           const isActive = section.children.some((c) => pathname.startsWith(c.href))
           return (
             <div key={section.label}>
-              {/* Section header */}
-              <div className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-semibold mt-2 ${
-                isActive ? 'text-white' : 'text-blue-300'
-              }`}>
+              <div
+                className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-semibold mt-2 ${isActive ? 'text-white' : 'text-blue-300'
+                  }`}
+              >
                 {section.icon}
                 {section.label}
               </div>
-              {/* Children */}
               <div className="ml-4 mt-1 space-y-1 border-l border-blue-600 pl-3">
                 {section.children.map((child) => (
                   <Link
                     key={child.href}
                     href={child.href}
-                    className={`block px-3 py-1.5 rounded-lg text-sm transition-colors ${
-                      pathname === child.href
+                    className={`block px-3 py-1.5 rounded-lg text-sm transition-colors ${pathname === child.href
                         ? 'bg-blue-800 text-white font-medium'
                         : 'text-blue-200 hover:bg-blue-600 hover:text-white'
-                    }`}
+                      }`}
                   >
                     {child.label}
                   </Link>
@@ -127,10 +104,10 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {/* Logout */}
       <div className="px-4 py-4 border-t border-blue-600">
         <button
-          onClick={handleLogout}
+          type="button"
+          onClick={logout}
           className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-blue-200 hover:bg-blue-600 hover:text-white transition-colors"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">

@@ -1,15 +1,14 @@
 'use client'
-
-import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { adminAPI } from '@/lib/api'
+import { adminAPI } from '@/endpoints/admin'
 import { Vehicle } from '@/types/admin'
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
 
 export default function ListVehiclesPage() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [deletingId, setDeletingId] = useState<number | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
   useEffect(() => {
     adminAPI.getVehicles()
@@ -18,7 +17,7 @@ export default function ListVehiclesPage() {
       .finally(() => setLoading(false))
   }, [])
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this vehicle?')) return
     setDeletingId(id)
     try {
