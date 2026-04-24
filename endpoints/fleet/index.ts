@@ -1,9 +1,15 @@
-import * as dashboard from './dashboard'
-import * as reports from './reports'
+import { getDashboard, getDevices } from './dashboard'
+import { getTrips, getStops, getSummary, getRoute, getOverspeed } from './reports'
+
 export * from './dashboard'
 export * from './reports'
 
 export const fleetAPI = {
-  ...dashboard,
-  ...reports,
+  getDashboard,
+  getDevices,
+  getTrips,
+  getStops,
+  getSummary,
+  getRoute,
+  getOverspeed,
 }

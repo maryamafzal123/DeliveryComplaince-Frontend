@@ -66,3 +66,15 @@ export interface Summary {
   startTime: string
   endTime: string
 }
+
+export interface Violation {
+  startTime: string
+  endTime: string
+  startLat: number
+  startLng: number
+  distance: number    // meters
+  duration: number    // seconds
+  maxSpeed: number    // km/h
+  speedLimit: number  // km/h
+  deviceName: string
+}

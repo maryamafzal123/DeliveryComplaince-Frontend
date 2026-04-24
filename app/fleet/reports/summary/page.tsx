@@ -1,9 +1,12 @@
 'use client'
-import { fleetAPI } from '@/endpoints/fleet'
-import { Summary } from '@/types/fleet'
-import { useState } from 'react'
+
+import { useState, useEffect } from 'react'
+import { getDevices } from '@/endpoints/fleet/dashboard'
+import { getSummary } from '@/endpoints/fleet/reports'
+import { Summary, Device } from '@/types/fleet'
 
 export default function SummaryReportPage() {
+  const [devices, setDevices] = useState<Device[]>([])
   const [deviceId, setDeviceId] = useState('')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
@@ -12,9 +15,21 @@ export default function SummaryReportPage() {
   const [error, setError] = useState('')
   const [searched, setSearched] = useState(false)
 
+  useEffect(() => {
+    getDevices()
+      .then((data: any) => setDevices(data.devices || []))
+      .catch(() => {})
+
+    const now = new Date()
+    const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000)
+    const format = (d: Date) => d.toISOString().slice(0, 16)
+    setFromDate(format(yesterday))
+    setToDate(format(now))
+  }, [])
+
   const handleFetch = async () => {
     if (!deviceId || !fromDate || !toDate) {
-      setError('Please fill in all fields')
+      setError('Please select a vehicle and date range')
       return
     }
     setLoading(true)
@@ -22,8 +37,8 @@ export default function SummaryReportPage() {
     try {
       const from = new Date(fromDate).toISOString()
       const to = new Date(toDate).toISOString()
-      const data = await fleetAPI.getSummary(Number(deviceId), from, to)
-      setSummary(data.summary || [])
+      const data = await getSummary(Number(deviceId), from, to)
+      setSummary((data as any).summary || [])
       setSearched(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch summary')
@@ -46,16 +61,23 @@ export default function SummaryReportPage() {
           </div>
         )}
         <div className="flex gap-4 items-end flex-wrap">
+
           <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium text-gray-700">Device ID</label>
-            <input
-              type="number"
-              placeholder="e.g. 1057"
+            <label className="text-sm font-medium text-gray-700">Vehicle</label>
+            <select
               value={deviceId}
               onChange={(e) => setDeviceId(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 w-40"
-            />
+              className="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 w-56"
+            >
+              <option value="">Select vehicle...</option>
+              {devices.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
           </div>
+
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium text-gray-700">From Date</label>
             <input
@@ -65,6 +87,7 @@ export default function SummaryReportPage() {
               className="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
+
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium text-gray-700">To Date</label>
             <input
@@ -74,6 +97,7 @@ export default function SummaryReportPage() {
               className="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
+
           <button
             onClick={handleFetch}
             disabled={loading}

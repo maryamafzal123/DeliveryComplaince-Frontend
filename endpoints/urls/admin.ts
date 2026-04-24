@@ -1,4 +1,4 @@
-const ADMIN_BASE = '/api/v1/admin'
+const ADMIN_BASE = '/api/admin'
 
 export const ADMIN_URLS = {
   stats: `${ADMIN_BASE}/dashboard/stats/`,

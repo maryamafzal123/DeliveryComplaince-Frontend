@@ -1,5 +1,5 @@
 export const AUTH_URLS = {
-  login: '/users/login/',
-  logout: '/users/logout/',
-  refresh: '/users/token/refresh/',
-} as const
+  login: '/api/users/login/',
+  logout: '/api/users/logout/',
+  refresh: '/api/users/token/refresh/',
+}

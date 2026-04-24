@@ -47,3 +47,19 @@ export async function getRoute<T = any>(
 ): Promise<T> {
   return getReport<T>(FLEET_URLS.route, { deviceId, from, to })
 }
+
+export async function getOverspeed<T = any>(
+  deviceId: number,
+  from: string,
+  to: string,
+  speedLimit?: number,
+): Promise<T> {
+  try {
+    const params: Record<string, unknown> = { deviceId, from, to }
+    if (speedLimit && speedLimit > 0) params.speedLimit = speedLimit
+    const { data } = await apiClient.get<T>(FLEET_URLS.overspeed, { params })
+    return data
+  } catch (err) {
+    throw new Error(normalizeError(err))
+  }
+}
