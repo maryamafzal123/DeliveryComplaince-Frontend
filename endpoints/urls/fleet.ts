@@ -8,4 +8,10 @@ export const FLEET_URLS = {
   summary: `${FLEET_BASE}/reports/summary/`,
   route: `${FLEET_BASE}/reports/route/`,
   overspeed: `${FLEET_BASE}/reports/overspeed/`,
+  speed: `${FLEET_BASE}/reports/speed/`,
+  activity: `${FLEET_BASE}/reports/activity/`,
+  movement: `${FLEET_BASE}/reports/movement/`,
+  driverSafety: `${FLEET_BASE}/reports/driver-safety/`,
+  cutoffStatus: `${FLEET_BASE}/commands/cutoff-status/`,
+  cutoffTrigger: `${FLEET_BASE}/commands/cutoff-trigger/`,
 } as const
