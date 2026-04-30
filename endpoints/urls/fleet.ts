@@ -14,6 +14,8 @@ export const FLEET_URLS = {
   driverSafety: `${FLEET_BASE}/reports/driver-safety/`,
   idle: `${FLEET_BASE}/reports/idle/`,
   idleChart: `${FLEET_BASE}/reports/idle-chart/`,
+  poi: `${FLEET_BASE}/reports/poi/`,
+  detailTrips: `${FLEET_BASE}/reports/detail-trips/`,
   cutoffStatus: `${FLEET_BASE}/commands/cutoff-status/`,
   cutoffTrigger: `${FLEET_BASE}/commands/cutoff-trigger/`,
 } as const

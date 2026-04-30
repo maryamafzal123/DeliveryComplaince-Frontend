@@ -12,10 +12,7 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
   const { isAuthorized, isChecking } = useRequireRole(['fleet', 'pepsi'])
   const [mounted, setMounted] = useState(false)
 
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
+  useEffect(() => { setMounted(true) }, [])
   if (!mounted || isChecking) return null
   if (!isAuthorized) return null
 
@@ -23,8 +20,9 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
 
   const navLinks = [
     { href: '/fleet/dashboard', label: 'Dashboard' },
-    { href: '/fleet/reports/trips', label: 'Trip Report' },
-    { href: '/fleet/reports/stops', label: 'Stop Report' },
+    { href: '/fleet/reports/trips', label: 'Trips' },
+    { href: '/fleet/reports/detail-trips', label: 'Detail Trips' },
+    { href: '/fleet/reports/stops', label: 'Stops' },
     { href: '/fleet/reports/summary', label: 'Summary' },
     { href: '/fleet/reports/overspeed', label: 'Overspeed' },
     { href: '/fleet/reports/speed', label: 'Speed' },
@@ -33,6 +31,8 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
     { href: '/fleet/reports/driver-safety', label: 'Driver Safety' },
     { href: '/fleet/reports/idle', label: 'Idle Report' },
     { href: '/fleet/reports/idle-chart', label: 'Idle Chart' },
+    { href: '/fleet/reports/poi', label: 'POI Table' },
+    { href: '/fleet/reports/poi-map', label: 'POI Map' },
     { href: '/fleet/commands', label: 'Engine Control' },
   ]
 
@@ -40,8 +40,6 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
     <div className="min-h-screen bg-gray-50">
       <nav className="bg-blue-700 text-white px-4 py-3 shadow-md">
         <div className="flex items-center justify-between gap-4">
-
-          {/* Logo */}
           <div className="flex items-center gap-2 shrink-0">
             <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center">
               <span className="text-blue-700 font-bold text-sm">P</span>
@@ -49,7 +47,6 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
             <span className="font-bold text-sm hidden lg:block">Smart Fleet</span>
           </div>
 
-          {/* Nav Links - scrollable */}
           <div className="flex items-center gap-0.5 overflow-x-auto flex-1 mx-2">
             {navLinks.map((link) => (
               <Link
@@ -66,7 +63,6 @@ export default function FleetLayout({ children }: { children: React.ReactNode })
             ))}
           </div>
 
-          {/* Logout */}
           <button
             onClick={handleLogout}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs text-blue-100 hover:bg-blue-600 transition-colors shrink-0"
